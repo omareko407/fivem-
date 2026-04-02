@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>وزارة الداخلية | البوابة الإلكترونية</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00ff99;
+            --accent: #00d4ff;
+            --bg-dark: #020617;
+            --glass: rgba(15, 23, 42, 0.8);
+        }
+
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+
+        body {
+            margin: 0;
+            background: var(--bg-dark);
+            color: white;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        #starCanvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+        }
+
+        header {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-bottom: 2px solid var(--primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: sticky;
+            top: 0; z-index: 100;
+            gap: 15px;
+        }
+
+        .header-logo {
+            width: 40px;
+            height: auto;
+            filter: drop-shadow(0 0 5px var(--primary));
+        }
+
+        #adminIcon {
+            position: absolute;
+            right: 20px;
+            width: 35px;
+            cursor: pointer;
+            transition: 0.3s;
+            filter: invert(1) drop-shadow(0 0 5px var(--primary));
+        }
+
+        #adminIcon:hover { transform: scale(1.2) rotate(10deg); }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .box-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .box {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            transition: 0.4s;
+            cursor: pointer;
+            animation: slideUp 0.6s ease forwards;
+        }
+
+        .box:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(0, 255, 153, 0.2);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(45deg, #00b36b, var(--primary));
+            color: #020617;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover { transform: scale(1.05); box-shadow: 0 0 15px var(--primary); }
+
+        .page { display: none; }
+
+        input, textarea {
+            width: 100%;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        #customAlert {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: var(--primary);
+            color: #020617;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-weight: bold;
+            z-index: 1000;
+            transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+
+        #customAlert.show { transform: translateX(-50%) translateY(0); }
+
+        #dashboard {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.98);
+            z-index: 500;
+            display: none;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .admin-card {
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-right: 4px solid var(--primary);
+        }
+
+        .tab-btn { background: #334155; margin: 5px; color: white; }
+        .tab-active { background: var(--primary); color: #020617; }
+        .del-btn { background: #ff4757; padding: 5px 15px; font-size: 12px; color: white;}
+
+        .page-logo {
+            width: 100px;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 10px var(--primary));
+        }
+
+    </style>
+</head>
+<body>
+
+<canvas id="starCanvas"></canvas>
+
+<div id="customAlert">تمت العملية بنجاح!</div>
+
+<header>
+    <img class="header-logo" src="imgs/logo.png" alt="Logo">
+    <span style="font-size: 22px; font-weight: 800;">منظومة وزارة الداخلية</span>
+    <img id="adminIcon" src="https://www.svgrepo.com/show/491511/user-shield.svg" alt="Admin">
+</header>
+
+<div class="container">
+    
+    <!-- الصفحة الرئيسية -->
+    <div id="home">
+        <img src="imgs/logo.png" style="width:160px; filter: drop-shadow(0 0 25px rgba(0,255,153,0.5)); margin-bottom: 20px;">
+        <h1 style="font-size: 35px; margin: 0;">مركز العمليات الرقمي</h1>
+        <p style="color: #94a3b8;">نظام إدارة البيانات والتقديمات الرسمي</p>
+
+        <div class="box-grid">
+            <div class="box" onclick="openPage('rules')">
+                <h2>📜 القوانين</h2>
+                <p>اللوائح والأنظمة الداخلية للقوة</p>
+                <button>استعراض</button>
+            </div>
+            <div class="box" onclick="openPage('cars')">
+                <h2>🚓 الكراج</h2>
+                <p>قائمة المركبات المصرح بها</p>
+                <button>استعراض</button>
+            </div>
+            <div class="box" onclick="openPage('apply')">
+                <h2>📝 التوظيف</h2>
+                <p>تقديم طلب انضمام جديد</p>
+                <button>تقديم</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- صفحة القوانين -->
+    <div id="rules" class="page">
+        <img src="imgs/logo.png" class="page-logo" alt="Logo">
+        <h1 style="color: var(--primary); margin-top: 0;">قائمة القوانين</h1>
+        <div id="rulesView" class="box-grid"></div>
+        <br><button onclick="back()" style="background: #334155; color: white;">العودة</button>
+    </div>
+
+    <!-- صفحة السيارات -->
+    <div id="cars" class="page">
+        <h1 style="color: var(--accent);">مركبات الشرطة</h1>
+        <div id="carsView" class="box-grid"></div>
+        <br><button onclick="back()" style="background: #334155; color: white;">العودة</button>
+    </div>
+
+    <!-- صفحة التقديم -->
+    <div id="apply" class="page">
+        <div class="box" style="max-width: 500px; margin: auto; cursor: default;">
+            <h1 style="color: var(--primary);">استمارة انضمام</h1>
+            <input type="text" id="formName" placeholder="الاسم الرباعي">
+            <input type="number" id="formAge" placeholder="العمر">
+            <textarea id="formExp" placeholder="الخبرات السابقة..."></textarea>
+            <button onclick="submitJob()" style="width: 100%;">إرسال الطلب</button>
+        </div>
+        <br><button onclick="back()" style="background: #334155; color: white;">العودة</button>
+    </div>
+
+</div>
+
+<!-- لوحة التحكم -->
+<div id="dashboard">
+    <div class="container" style="background: var(--glass); border-radius: 25px; padding: 30px;">
+        <div id="authSection">
+            <h2>دخول المشرفين</h2>
+            <input type="password" id="adminPass" placeholder="كلمة المرور">
+            <button onclick="loginAdmin()">دخول</button>
+            <button onclick="closeDash()" style="background: #444;">إغلاق</button>
+        </div>
+
+        <div id="adminContent" style="display: none;">
+            <h1 style="color: var(--primary);">لوحة التحكم الشاملة</h1>
+            <div style="margin-bottom: 20px;">
+                <button id="btn-t1" class="tab-btn tab-active" onclick="showTab(1)">القوانين</button>
+                <button id="btn-t2" class="tab-btn" onclick="showTab(2)">السيارات</button>
+                <button id="btn-t3" class="tab-btn" onclick="showTab(3)">الطلبات</button>
+            </div>
+
+            <div id="tab1" class="tab-content">
+                <textarea id="inpRule" placeholder="اكتب القانون الجديد..."></textarea>
+                <button onclick="addItem('rules', 'inpRule')">إضافة قانون</button>
+                <div id="admRulesList" style="margin-top:20px; text-align: right;"></div>
+            </div>
+
+            <div id="tab2" class="tab-content" style="display:none;">
+                <input type="text" id="inpCar" placeholder="اسم السيارة">
+                <button onclick="addItem('cars', 'inpCar')">إضافة سيارة</button>
+                <div id="admCarsList" style="margin-top:20px; text-align: right;"></div>
+            </div>
+
+            <div id="tab3" class="tab-content" style="display:none;">
+                <div id="admAppsList" style="text-align: right;"></div>
+            </div>
+
+            <br><hr><br>
+            <button onclick="logout()" style="background: #ff4757; color: white;">تسجيل الخروج</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- النجوم المتحركة ---
+    const canvas = document.getElementById('starCanvas');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+
+    function initStars() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        stars = [];
+        for(let i=0; i<150; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                size: Math.random() * 2,
+                speed: Math.random() * 0.5 + 0.2
+            });
+        }
+    }
+
+    function drawStars() {
+        ctx.clearRect(0,0, canvas.width, canvas.height);
+        ctx.fillStyle = "white";
+        stars.forEach(s => {
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+            ctx.fill();
+            s.y += s.speed;
+            if(s.y > canvas.height) s.y = 0;
+        });
+        requestAnimationFrame(drawStars);
+    }
+    window.addEventListener('resize', initStars);
+    initStars(); drawStars();
+
+    // --- قاعدة البيانات والحفظ ---
+    let db = JSON.parse(localStorage.getItem('interior_db')) || {
+        rules: ["الالتزام بالزي الرسمي", "عدم إطلاق النار بدون أمر"],
+        cars: ["Charger Pursuit", "Explorer Interceptor"],
+        apps: []
+    };
+
+    function saveDB() {
+        localStorage.setItem('interior_db', JSON.stringify(db));
+        render();
+    }
+
+    function showAlert(msg) {
+        const box = document.getElementById('customAlert');
+        box.textContent = msg;
+        box.classList.add('show');
+        setTimeout(() => box.classList.remove('show'), 3000);
+    }
+
+    // --- الملاحة ---
+    function openPage(id) {
+        document.getElementById('home').style.display = 'none';
+        document.getElementById(id).style.display = 'block';
+    }
+
+    function back() {
+        document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+        document.getElementById('home').style.display = 'block';
+    }
+
+    // --- الإدارة ---
+    document.getElementById('adminIcon').onclick = () => document.getElementById('dashboard').style.display = 'block';
+    
+    function loginAdmin() {
+        if(document.getElementById('adminPass').value === "1234") {
+            document.getElementById('authSection').style.display = 'none';
+            document.getElementById('adminContent').style.display = 'block';
+            showAlert("مرحباً أيها القائد");
+        } else {
+            showAlert("كلمة المرور خاطئة!");
+        }
+    }
+
+    function logout() {
+        document.getElementById('adminContent').style.display = 'none';
+        document.getElementById('authSection').style.display = 'block';
+        closeDash();
+    }
+
+    function closeDash() { document.getElementById('dashboard').style.display = 'none'; }
+
+    function showTab(num) {
+        document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('tab-active'));
+        document.getElementById('tab'+num).style.display = 'block';
+        document.getElementById('btn-t'+num).classList.add('tab-active');
+    }
+
+    // --- العمليات ---
+    function addItem(type, inputId) {
+        let val = document.getElementById(inputId).value;
+        if(!val) return;
+        db[type].push(val);
+        document.getElementById(inputId).value = "";
+        saveDB();
+        showAlert("تمت الإضافة");
+    }
+
+    function deleteItem(type, index) {
+        db[type].splice(index, 1);
+        saveDB();
+        showAlert("تم الحذف");
+    }
+
+    function submitJob() {
+        let name = document.getElementById('formName').value;
+        let age = document.getElementById('formAge').value;
+        if(!name || !age) return showAlert("يرجى إكمال البيانات");
+        db.apps.push({ name, age, exp: document.getElementById('formExp').value });
+        saveDB();
+        showAlert("تم تقديم طلبك");
+        back();
+    }
+
+    function render() {
+        const rView = document.getElementById('rulesView');
+        const cView = document.getElementById('carsView');
+        rView.innerHTML = ""; cView.innerHTML = "";
+        db.rules.forEach(r => rView.innerHTML += `<div class="box"><h3>${r}</h3></div>`);
+        db.cars.forEach(c => cView.innerHTML += `<div class="box" style="border-color:var(--accent)"><h3>${c}</h3></div>`);
+
+        const admRules = document.getElementById('admRulesList');
+        const admCars = document.getElementById('admCarsList');
+        const admApps = document.getElementById('admAppsList');
+        admRules.innerHTML = ""; admCars.innerHTML = ""; admApps.innerHTML = "";
+
+        db.rules.forEach((r, i) => admRules.innerHTML += `<div class="admin-card"><span>${r}</span> <button class="del-btn" onclick="deleteItem('rules', ${i})">حذف</button></div>`);
+        db.cars.forEach((c, i) => admCars.innerHTML += `<div class="admin-card"><span>${c}</span> <button class="del-btn" onclick="deleteItem('cars', ${i})">حذف</button></div>`);
+        db.apps.forEach((a, i) => admApps.innerHTML += `<div class="admin-card"><span>${a.name}</span> <button class="del-btn" onclick="deleteItem('apps', ${i})">حذف</button></div>`);
+    }
+
+    render();
+</script>
+
+</body>
+</html>
